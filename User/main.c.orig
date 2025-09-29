@@ -1,0 +1,185 @@
+#include "stm32f10x.h"  
+#include "bsp_usart.h"
+//#include "bsp_adc.h"
+#include "bsp_systick.h"
+//#include "bsp_led.h"
+//#include "body_hw.h"
+//#include "bsp_fsr.h"
+//#include "beep.h"
+#include "timer.h"
+//#include "stepMotor.h"
+#include "key.h"
+#include "OLED.h"
+
+#if 0
+//SG90舵机控制实验
+int main(void)
+{
+	//uint16_t value = 0;
+	GENERAL_TIM_Init();
+	
+	//printf("\r\n这是一个压力传感器测试实验\r\n");
+	
+	while(1){
+		TIM_SetCompare1(GENERAL_TIM, 500);//旋转0度
+		SysTick_Delay_ms(2000);//
+		TIM_SetCompare1(GENERAL_TIM, 1000);//旋转45度
+		SysTick_Delay_ms(2000);//
+		TIM_SetCompare1(GENERAL_TIM, 1500);//旋转90度
+		SysTick_Delay_ms(2000);//
+		TIM_SetCompare1(GENERAL_TIM, 2000);//旋转135度
+		SysTick_Delay_ms(2000);//
+		TIM_SetCompare1(GENERAL_TIM, 2500);//旋转180度
+		SysTick_Delay_ms(2000);//
+	}
+}
+
+#elif 0
+//extern __IO uint16_t adc_value[NOFCHANEL];		//存储ADC转换结果
+//double ADC_ConvertedValue[NOFCHANEL];				//用于保存转换计算后的电压值 	
+//double conversedVal;
+//u16 value_AD, VOLTAGE_AO, forceVal;
+//int fsr_threshold = 300;
+
+//FSR402传感器测试
+int main(void){
+	USART_Config();
+	LED_GPIO_Config();
+	FSR402_Init();
+	BEEP_Init();
+	printf("\r\n这是一个压力传感器测试实验\r\n");
+	while(1){
+		value_AD = FSR402_GetData();//获取数字电压
+		VOLTAGE_AO = map(value_AD, 0, 4095, 0, 3300);//将数字电压转换成模拟电压
+		
+		if(VOLTAGE_AO < VOLTAGE_MIN)
+			forceVal = 0;
+		else if(VOLTAGE_AO > VOLTAGE_MAX)
+			forceVal = PRESS_MAX;
+		else{
+			//将VOLTAGE_AO从电压映射到力的范围
+			forceVal = map(VOLTAGE_AO, VOLTAGE_MIN, VOLTAGE_MAX, PRESS_MIN, PRESS_MAX);
+		}
+		
+		//阈值判断，未超阈值亮绿灯；超则亮红灯,蜂鸣器响
+		if(forceVal < fsr_threshold){
+			LED0_ON;LED1_OFF;LED5_OFF;
+			BEEP = 0;
+		}
+		else{
+			LED0_OFF;LED1_OFF;LED5_ON;
+			BEEP = 1;
+		}
+		printf("AD值 = %d,电压 = %d mv,压力 = %d g\r\n",value_AD,VOLTAGE_AO,forceVal);				
+//		conversedVal = (float)value / 4096 * 3.3;
+//		printf("value = %lf", conversedVal);
+//		printf("\r\n");
+//		printf("value = 0x%X", value);
+//		printf("\r\n");
+	}
+}
+
+#elif 0
+//28BYJ-48步进电机实验
+// 八拍驱动序列——下面这两种驱动序列，效果上差不过
+//const uint8_t step_sequence[8] = {0x01, 0x03, 0x02, 0x06, 0x04, 0x0C, 0x08, 0x09};
+//const uint8_t step_sequence[8] = {0x0E, 0x0C, 0x0D, 0x09, 0x0B, 0x03, 0x07, 0x06};
+
+//双4拍驱动序列
+const uint8_t double_four_phase_sequence[4] = {0x03, 0x06, 0x0C, 0x09};
+
+int main(void){
+	MOTOR_GPIO_Config();
+	
+	while(1){
+		StepperMotor_Step(1024, 1);//正转两圈
+		SysTick_Delay_ms(2000);
+		StepperMotor_Step(1024, 0);//反转两圈
+		SysTick_Delay_ms(2000);
+//		StepperMotor_Step(64, 1);//正转45度
+//		SysTick_Delay_ms(2000);
+//		StepperMotor_Step(64, 0);
+//		SysTick_Delay_ms(2000);
+	}
+}
+
+#elif 1
+extern char Key;
+
+void menuMain(void);
+void menuUnlock(void);
+void menuManage(void);
+
+int main(void){
+	KEY_Init();
+	USART_Config();
+	OLED_Init();
+	
+	menuMain();//菜单
+	
+	while(1){
+		if(Key == 1){
+			menuUnlock();
+			switch(Key){
+			case 1://密码解锁
+				OLED_Clear();
+				OLED_ShowString(0,0,"enter passcode:",OLED_8X16);
+				if(checkPasscode() == true){
+					openDoor();
+					SysTick_Delay_ms(2000);
+					closeDoor();
+				}
+				break;
+			case 2://指纹解锁
+				break;
+			case 3://RFID
+				break;
+			default:
+				break;
+			
+		}
+		}
+		else if(Key == 2){
+			menuManage();
+			
+		}
+		else{
+			OLED_Clear();
+			OLED_ShowString(0,0,"enter error",OLED_8X16);
+			OLED_Update();
+		}
+		
+	}
+}
+
+void menuMain(void){
+	OLED_Clear();
+	OLED_Printf(16,16,OLED_8X16,"指纹识别电子");//第一页
+	OLED_Printf(32,32,OLED_8X16,"密码锁");
+	OLED_Update();
+	SysTick_Delay_ms(2000);
+	
+	OLED_Clear();
+	OLED_ShowString(0,0,"operation:",OLED_8X16);//第2页
+	OLED_ShowString(0,16,"1:Unlock",OLED_8X16);
+	OLED_ShowString(0,32,"2:manage",OLED_8X16);
+}
+
+void menuUnlock(void){
+	OLED_Clear();
+	OLED_ShowString(0,0,"Unlock:",OLED_8X16);//第页
+	OLED_ShowString(0,16,"1:Passcode",OLED_8X16);
+	OLED_ShowString(0,32,"2:Fingerprint",OLED_8X16);
+	OLED_ShowString(0,48,"3:RFID",OLED_8X16);
+	OLED_Update();
+}
+
+void menuManage(void){
+	OLED_Clear();
+	OLED_ShowString(0,0,"manage:",OLED_8X16);//第页
+	OLED_ShowString(0,16,"1:Modify password",OLED_8X16);
+	OLED_ShowString(0,32,"2:Add fingerprint",OLED_8X16);
+	OLED_ShowString(0,48,"3:Del fingerprint",OLED_8X16);
+	OLED_Update();
+}
+#endif

@@ -1,0 +1,230 @@
+#include "key.h"
+#include "OLED.h"
+#include "bsp_systick.h"
+
+#if 1
+//中断方式实现按键检测
+
+void NVICx_Init(void);
+//char read_key(void);
+
+// 定义按键值
+char keys[4][4] =
+{
+  {'A', '3', '2', '1'},
+  {'B', '6', '5', '4'},
+  {'C', '9', '8', '7'},
+  {'F', 'E', '0', 'D'}
+};
+
+unsigned char key[4][4];
+
+// 延时函数
+void delay_ms(uint32_t ms)
+{
+  uint32_t i, j;
+  for (i = 0; i < ms; i++)
+    {
+      for (j = 0; j < 7200; j++);
+    }
+}
+
+// 初始化GPIO
+void KEY_GPIO_Config(void)
+{
+  GPIO_InitTypeDef GPIO_InitStructure;
+
+  // 使能GPIOA时钟
+  RCC_APB2PeriphClockCmd(ROW_GPIO_CLK, ENABLE);
+
+  // 配置行引脚为输出模式
+  GPIO_InitStructure.GPIO_Pin = ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3;
+  GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;
+  GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+  GPIO_Init(ROW_GPIO_PORT, &GPIO_InitStructure);
+
+  // 配置列引脚为输入上拉模式
+  GPIO_InitStructure.GPIO_Pin = COL_PIN_0 | COL_PIN_1 | COL_PIN_2 | COL_PIN_3;
+  GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
+  GPIO_Init(COL_GPIO_PORT, &GPIO_InitStructure);
+}
+
+
+// 外部中断初始化
+static void EXTIX_Init(void)
+{
+  EXTI_InitTypeDef EXTI_InitStructure;
+  NVIC_InitTypeDef NVIC_InitStructure;
+  //NVICx_Init();
+
+  // 使能复用时钟
+  RCC_APB2PeriphClockCmd(RCC_APB2Periph_AFIO, ENABLE);
+
+  // 将列引脚连接到外部中断线
+  GPIO_EXTILineConfig(GPIO_PortSourceGPIOA, GPIO_PinSource0);
+  GPIO_EXTILineConfig(GPIO_PortSourceGPIOA, GPIO_PinSource1);
+  GPIO_EXTILineConfig(GPIO_PortSourceGPIOA, GPIO_PinSource2);
+  GPIO_EXTILineConfig(GPIO_PortSourceGPIOA, GPIO_PinSource3);
+
+  // 配置EXTI_Line
+  EXTI_InitStructure.EXTI_Line = EXTI_Line0 | EXTI_Line1 | EXTI_Line2 | EXTI_Line3;
+  EXTI_InitStructure.EXTI_Mode = EXTI_Mode_Interrupt;
+  EXTI_InitStructure.EXTI_Trigger = EXTI_Trigger_Falling;//下降沿触发
+  EXTI_InitStructure.EXTI_LineCmd = ENABLE;
+  EXTI_Init(&EXTI_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI0_IRQn;
+  NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;
+  NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;
+  NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI1_IRQn;
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI2_IRQn;
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI3_IRQn;
+  NVIC_Init(&NVIC_InitStructure);
+}
+
+//按键初始化
+void KEY_Init(void)
+{
+  KEY_GPIO_Config();
+  EXTIX_Init();
+}
+
+#if 0
+//中断优先级配置(毕设版）
+static void NVICx_Init(void)
+{
+  NVIC_InitTypeDef   NVIC_InitStructure;
+
+  NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);//设置系统中断优先级分组2
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI0_IRQn;//外部中断0
+  NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;//抢占优先级2
+  NVIC_InitStructure.NVIC_IRQChannelSubPriority = 0;//子优先级2
+  NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;//中断通道使能
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI1_IRQn;//外部中断1
+  NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;//抢占优先级2
+  NVIC_InitStructure.NVIC_IRQChannelSubPriority = 1;//子优先级2
+  NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;//中断通道使能
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI2_IRQn;//外部中断2
+  NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;//抢占优先级2
+  NVIC_InitStructure.NVIC_IRQChannelSubPriority = 2;//子优先级2
+  NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;//中断通道使能
+  NVIC_Init(&NVIC_InitStructure);
+
+  NVIC_InitStructure.NVIC_IRQChannel = EXTI3_IRQn;//外部中断3
+  NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority = 0;//抢占优先级2
+  NVIC_InitStructure.NVIC_IRQChannelSubPriority = 3;//子优先级2
+  NVIC_InitStructure.NVIC_IRQChannelCmd = ENABLE;//中断通道使能
+  NVIC_Init(&NVIC_InitStructure);
+}
+#endif
+
+#if 1
+//在中断输入检测函数中调用该函数会出现卡在某一行的问题；
+// 读取按键值
+char read_key(uint8_t col_index)
+{
+  uint8_t row;
+
+  for (row = 0; row < 4; row++)
+    {
+      // 设置所有行引脚为高电平
+      GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+      // 将当前行引脚设置为低电平
+      switch (row)
+        {
+        case 0:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0);
+          break;
+        case 1:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_1);
+          break;
+        case 2:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_2);
+          break;
+        case 3:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_3);
+          break;
+        }
+
+      // 读取列引脚状态
+
+      if (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col_index)) == 0)
+        {
+          // 等待按键释放
+          //while (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col_index)) == 0);
+					SysTick_Delay_ms(10);
+      if (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col_index)) == 0) {
+        return keys[row][col_index];
+          printf("Pressed key: %c\n", keys[row][col_index]);
+
+          return keys[row][col_index];
+
+        }
+
+      
+    }
+		return '\0';
+}
+#endif
+#elif 0
+//轮询方式扫描
+char read_key(void)
+{
+  uint8_t row, col;
+
+  for (row = 0; row < 4; row++)
+    {
+      // 设置所有行引脚为高电平
+      GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+      // 将当前行引脚设置为低电平
+      switch (row)
+        {
+        case 0:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0);
+          break;
+        case 1:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_1);
+          break;
+        case 2:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_2);
+          break;
+        case 3:
+          GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_3);
+          break;
+        }
+
+      // 读取列引脚状态
+      for (col = 0; col < 4; col++)
+        {
+          if (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col)) == 0)
+            {
+              //delay_ms(20); // 消抖
+              SysTick_Delay_ms(20);
+              if (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col)) == 0)
+                {
+                  // 等待按键释放
+                  while (GPIO_ReadInputDataBit(COL_GPIO_PORT, (1 << col)) == 0);
+                  printf("Pressed key: %c\n", keys[row][col]);
+
+                  return keys[row][col];
+
+                }
+            }
+        }
+    }
+  return '\0';
+}
+#endif
+

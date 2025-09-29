@@ -1,0 +1,486 @@
+/**
+  ******************************************************************************
+  * @file    Project/STM32F10x_StdPeriph_Template/stm32f10x_it.c
+  * @author  MCD Application Team
+  * @version V3.5.0
+  * @date    08-April-2011
+  * @brief   Main Interrupt Service Routines.
+  *          This file provides template for all exceptions handler and
+  *          peripherals interrupt service routine.
+  ******************************************************************************
+  * @attention
+  *
+  * THE PRESENT FIRMWARE WHICH IS FOR GUIDANCE ONLY AIMS AT PROVIDING CUSTOMERS
+  * WITH CODING INFORMATION REGARDING THEIR PRODUCTS IN ORDER FOR THEM TO SAVE
+  * TIME. AS A RESULT, STMICROELECTRONICS SHALL NOT BE HELD LIABLE FOR ANY
+  * DIRECT, INDIRECT OR CONSEQUENTIAL DAMAGES WITH RESPECT TO ANY CLAIMS ARISING
+  * FROM THE CONTENT OF SUCH FIRMWARE AND/OR THE USE MADE BY CUSTOMERS OF THE
+  * CODING INFORMATION CONTAINED HEREIN IN CONNECTION WITH THEIR PRODUCTS.
+  *
+  * <h2><center>&copy; COPYRIGHT 2011 STMicroelectronics</center></h2>
+  ******************************************************************************
+  */
+
+/* Includes ------------------------------------------------------------------*/
+#include "stm32f10x_it.h"
+#include "bsp_usart.h"
+#include "OLED.h"
+#include "key.h"
+#include "bsp_systick.h"
+
+/** @addtogroup STM32F10x_StdPeriph_Template
+  * @{
+  */
+
+/* Private typedef -----------------------------------------------------------*/
+/* Private define ------------------------------------------------------------*/
+/* Private macro -------------------------------------------------------------*/
+/* Private variables ---------------------------------------------------------*/
+/* Private function prototypes -----------------------------------------------*/
+/* Private functions ---------------------------------------------------------*/
+
+/******************************************************************************/
+/*            Cortex-M3 Processor Exceptions Handlers                         */
+/******************************************************************************/
+
+/**
+  * @brief  This function handles NMI exception.
+  * @param  None
+  * @retval None
+  */
+void NMI_Handler(void)
+{
+}
+
+/**
+  * @brief  This function handles Hard Fault exception.
+  * @param  None
+  * @retval None
+  */
+void HardFault_Handler(void)
+{
+  /* Go to infinite loop when Hard Fault exception occurs */
+  while (1)
+    {
+    }
+}
+
+/**
+  * @brief  This function handles Memory Manage exception.
+  * @param  None
+  * @retval None
+  */
+void MemManage_Handler(void)
+{
+  /* Go to infinite loop when Memory Manage exception occurs */
+  while (1)
+    {
+    }
+}
+
+/**
+  * @brief  This function handles Bus Fault exception.
+  * @param  None
+  * @retval None
+  */
+void BusFault_Handler(void)
+{
+  /* Go to infinite loop when Bus Fault exception occurs */
+  while (1)
+    {
+    }
+}
+
+/**
+  * @brief  This function handles Usage Fault exception.
+  * @param  None
+  * @retval None
+  */
+void UsageFault_Handler(void)
+{
+  /* Go to infinite loop when Usage Fault exception occurs */
+  while (1)
+    {
+    }
+}
+
+/**
+  * @brief  This function handles SVCall exception.
+  * @param  None
+  * @retval None
+  */
+void SVC_Handler(void)
+{
+}
+
+/**
+  * @brief  This function handles Debug Monitor exception.
+  * @param  None
+  * @retval None
+  */
+void DebugMon_Handler(void)
+{
+}
+
+/**
+  * @brief  This function handles PendSVC exception.
+  * @param  None
+  * @retval None
+  */
+void PendSV_Handler(void)
+{
+}
+
+/**
+  * @brief  This function handles SysTick Handler.
+  * @param  None
+  * @retval None
+  */
+void SysTick_Handler(void)
+{
+}
+
+void DEBUG_USART_IRQ_Handler(void)
+{
+  uint8_t tem;
+  if( USART_GetITStatus(DEBUG_USARTx, USART_IT_RXNE) != RESET)
+    {
+      tem = USART_ReceiveData(DEBUG_USARTx);//读取接收数据
+      USART_SendData(DEBUG_USARTx, tem);//发送读取的数据
+    }
+
+}
+
+void EXTI0_IRQHandler(void)
+{
+  u8 i;
+  char key;
+  SysTick_Delay_ms(25);
+
+  if(PAin(0)==0) //第一行
+    {
+      EXTIX0_3_disable();//关闭矩阵键盘的中断
+      for(i=4; i<8; i++)
+        {
+          //GPIO_SetBits(GPIOA,GPIO_Pin_5|GPIO_Pin_6|GPIO_Pin_7|GPIO_Pin_8);//置为高电平
+          GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+          PAout(i)=0;
+          SysTick_Delay_ms(25);
+          if(PAin(0)==0)
+            {
+              switch(i)
+                {
+                case(4):
+                  key = 'A';//
+                  break;
+                case(5):
+                  key = 'B'; //
+                  break;
+                case(6):
+                  key = 'C';//
+                  break;
+                case(7):
+                  key = 'F';
+                  break;
+                default:
+                  key = '\0';
+                }
+            }
+        }
+				OLED_ShowChar(60,0,key,OLED_8X16);
+      OLED_Update();
+      GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);//置为低电平
+      EXTIX0_3_enable();
+    }
+
+  EXTI_ClearITPendingBit(EXTI_Line0);//清除中断标志位*/
+
+}
+
+void EXTI1_IRQHandler(void)
+{
+  u8 i;
+  char key;
+  SysTick_Delay_ms(25);
+
+  if(PAin(1)==0) //第一行
+    {
+      EXTIX0_3_disable();//关闭矩阵键盘的中断
+      for(i=4; i<8; i++)
+        {
+          //GPIO_SetBits(GPIOA,GPIO_Pin_5|GPIO_Pin_6|GPIO_Pin_7|GPIO_Pin_8);//置为高电平
+          GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+          PAout(i)=0;
+          SysTick_Delay_ms(25);
+          if(PAin(1)==0)
+            {
+              switch(i)
+                {
+                case(4):
+                  key = '3';//
+                  break;
+                case(5):
+                  key = '6'; //
+                  break;
+                case(6):
+                  key = '9';//
+                  break;
+                case(7):
+                  key = 'E';
+                  break;
+                default:
+                  key = '\0';
+                }
+            }
+        }
+				OLED_ShowChar(60,0,key,OLED_8X16);
+      OLED_Update();
+      GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);//置为低电平
+      EXTIX0_3_enable();
+    }
+
+  EXTI_ClearITPendingBit(EXTI_Line1);//清除中断标志位*/
+
+}
+
+void EXTI2_IRQHandler(void)
+{
+  u8 i;
+  char key;
+  SysTick_Delay_ms(25);
+
+  if(PAin(2)==0) //第一行
+    {
+      EXTIX0_3_disable();//关闭矩阵键盘的中断
+      for(i=4; i<8; i++)
+        {
+          //GPIO_SetBits(GPIOA,GPIO_Pin_5|GPIO_Pin_6|GPIO_Pin_7|GPIO_Pin_8);//置为高电平
+          GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+          PAout(i)=0;
+          SysTick_Delay_ms(25);
+          if(PAin(2)==0)
+            {
+              switch(i)
+                {
+                case(4):
+                  key = '2';//
+                  break;
+                case(5):
+                  key = '5'; //
+                  break;
+                case(6):
+                  key = '8';//
+                  break;
+                case(7):
+                  key = '0';
+                  break;
+                default:
+                  key = '\0';
+                }
+            }
+        }
+				OLED_ShowChar(60,0,key,OLED_8X16);
+      OLED_Update();
+      GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);//置为低电平
+      EXTIX0_3_enable();
+    }
+
+  EXTI_ClearITPendingBit(EXTI_Line2);//清除中断标志位*/
+
+}
+
+void EXTI3_IRQHandler(void)
+{
+  u8 i;
+  char key;
+  SysTick_Delay_ms(25);
+
+  if(PAin(3)==0) //第一行
+    {
+      EXTIX0_3_disable();//关闭矩阵键盘的中断
+      for(i=4; i<8; i++)
+        {
+          //GPIO_SetBits(GPIOA,GPIO_Pin_4 |GPIO_Pin_5|GPIO_Pin_6|GPIO_Pin_7);//置为高电平
+          GPIO_SetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);
+          PAout(i)=0;//逐行设置低电平
+          SysTick_Delay_ms(25);
+          if(PAin(3)==0)
+            {
+              switch(i)
+                {
+                case(4):
+                  key = '1';//
+                  break;
+                case(5):
+                  key = '4'; //
+                  break;
+                case(6):
+                  key = '7';//
+                  break;
+                case(7):
+                  key = 'D';
+                  break;
+                default:
+                  key = '\0';
+                }
+            }
+        }
+      OLED_ShowChar(60,0,key,OLED_8X16);
+      OLED_Update();
+      GPIO_ResetBits(ROW_GPIO_PORT, ROW_PIN_0 | ROW_PIN_1 | ROW_PIN_2 | ROW_PIN_3);//置为低电平
+      EXTIX0_3_enable();
+    }
+
+  EXTI_ClearITPendingBit(EXTI_Line3);//清除中断标志位*/
+
+}
+
+#if 0
+// 中断服务函数
+void EXTI0_IRQHandler(void)
+{
+  printf("进入中断服务函数EXTI0_IRQHandler\r\n");
+  printf("EXTI0_IRQHandler中断标志位：%d\r\n", EXTI_GetITStatus(EXTI_Line0));
+  SysTick_Delay_ms(15);
+  if (EXTI_GetITStatus(EXTI_Line0) != RESET)
+    {
+      char key = read_key(0);
+      if (key != '\0')
+        {
+          OLED_ShowChar(60,0,key,OLED_8X16);
+        }
+      OLED_Update();
+
+    }
+  EXTI_ClearITPendingBit(EXTI_Line0);
+}
+
+void EXTI1_IRQHandler(void)
+{
+  printf("进入中断服务函数EXTI1_IRQHandler\r\n");
+  printf("EXTI1_IRQHandler中断标志位：%d\r\n", EXTI_GetITStatus(EXTI_Line1));
+  SysTick_Delay_ms(15);
+  if (EXTI_GetITStatus(EXTI_Line1) != RESET)
+    {
+      char key = read_key(1);
+      if (key != '\0')
+        {
+          OLED_ShowChar(60,0,key,OLED_8X16);
+        }
+      OLED_Update();
+
+    }
+  EXTI_ClearITPendingBit(EXTI_Line1);
+}
+
+void EXTI2_IRQHandler(void)
+{
+  printf("进入中断服务函数EXTI2_IRQHandler\r\n");
+  printf("EXTI2_IRQHandler中断标志位：%d\r\n", EXTI_GetITStatus(EXTI_Line2));
+  SysTick_Delay_ms(15);
+  if (EXTI_GetITStatus(EXTI_Line2) != RESET)
+    {
+      char key = read_key(2);
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(60,0,key,OLED_8X16);
+        }
+      OLED_Update();
+
+    }
+  EXTI_ClearITPendingBit(EXTI_Line2);
+}
+
+void EXTI3_IRQHandler(void)
+{
+  printf("进入中断服务函数EXTI3_IRQHandler\r\n");
+  printf("EXTI3_IRQHandler中断标志位：%d\r\n", EXTI_GetITStatus(EXTI_Line3));
+  SysTick_Delay_ms(15);
+  if (EXTI_GetITStatus(EXTI_Line3) != RESET)
+    {
+      char key = read_key(3);
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(60,0,key,OLED_8X16);
+        }
+      OLED_Update();
+
+    }
+  EXTI_ClearITPendingBit(EXTI_Line3);
+}
+#endif
+
+#if 0
+// 中断服务函数(豆包版)
+void EXTI9_5_IRQHandler(void)
+{
+  if (EXTI_GetITStatus(EXTI_Line5) != RESET)
+    {
+      char key = read_key();
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(0,0,key,OLED_8X16);
+        }
+      OLED_Update();
+      EXTI_ClearITPendingBit(EXTI_Line5);
+    }
+  if (EXTI_GetITStatus(EXTI_Line6) != RESET)
+    {
+      char key = read_key();
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(0,0,key,OLED_8X16);
+        }
+      OLED_Update();
+      EXTI_ClearITPendingBit(EXTI_Line6);
+    }
+  if (EXTI_GetITStatus(EXTI_Line7) != RESET)
+    {
+      char key = read_key();
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(0,0,key,OLED_8X16);
+        }
+      OLED_Update();
+      EXTI_ClearITPendingBit(EXTI_Line7);
+    }
+  if (EXTI_GetITStatus(EXTI_Line8) != RESET)
+    {
+      char key = read_key();
+      if (key != '\0')
+        {
+          //printf("Pressed key: %c\n", key);
+          OLED_ShowChar(0,0,key,OLED_8X16);
+        }
+      OLED_Update();
+      EXTI_ClearITPendingBit(EXTI_Line8);
+    }
+}
+#endif
+/******************************************************************************/
+/*                 STM32F10x Peripherals Interrupt Handlers                   */
+/*  Add here the Interrupt Handler for the used peripheral(s) (PPP), for the  */
+/*  available peripheral interrupt handler's name please refer to the startup */
+/*  file (startup_stm32f10x_xx.s).                                            */
+/******************************************************************************/
+
+/**
+  * @brief  This function handles PPP interrupt request.
+  * @param  None
+  * @retval None
+  */
+/*void PPP_IRQHandler(void)
+{
+}*/
+
+/**
+  * @}
+  */
+
+
+/******************* (C) COPYRIGHT 2011 STMicroelectronics *****END OF FILE****/
